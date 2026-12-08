@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Velitas para mi niña</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,400;1,400&display=swap">
+<style>
+:root{
+  color-scheme: dark;
+  --noche:#0d0a1f; --noche2:#1b1238; --celeste:#8fd8ff; --morado:#a779ff; --blanco:#f7f4ff; --negro:#15121c;
+  --llama:#ffd98a; --texto:#e9e4ff;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0;min-height:100%;color:var(--texto);
+  background:radial-gradient(ellipse at 50% 100%,var(--noche2),var(--noche) 70%) var(--noche);
+  font-family:"Cormorant Garamond",Georgia,serif;overflow-x:hidden;
+}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6vh 16px 0;text-align:center}
+.top{margin-top:8vh}
+h1{
+  font-family:"Great Vibes","Brush Script MT",cursive;font-weight:400;
+  font-size:clamp(4.5rem,22vw,11rem);line-height:1;margin:0;color:#3a3158;
+  transition:color 2s, text-shadow 2s;
+}
+.lit-all h1{color:var(--blanco);text-shadow:0 0 18px var(--celeste),0 0 46px var(--morado),0 0 90px rgba(167,121,255,.6)}
+.msg{font-style:italic;font-size:clamp(1.1rem,4.2vw,1.6rem);max-width:30ch;margin:1rem auto 0;opacity:0;transition:opacity 2.5s 1s}
+.lit-all .msg{opacity:1}
+.hint{font-size:1.1rem;opacity:.8;margin-top:2rem;transition:opacity .8s}
+.lit-all .hint{opacity:0;pointer-events:none}
+button.go{
+  margin-top:.6rem;font:inherit;font-size:1.25rem;color:var(--blanco);background:rgba(167,121,255,.18);
+  border:1px solid var(--morado);border-radius:999px;padding:.6rem 1.6rem;cursor:pointer;transition:background .2s, transform .2s;
+}
+button.go:hover{background:rgba(167,121,255,.4)}
+button.go:focus-visible,.candle:focus-visible{outline:2px solid var(--celeste);outline-offset:6px}
+.lit-all button.go{display:none}
+.row{display:flex;align-items:flex-end;justify-content:center;gap:clamp(8px,2.4vw,26px);padding-bottom:7vh;width:100%}
+.candle{
+  position:relative;width:clamp(22px,6.4vw,40px);height:var(--h);border:0;padding:0;cursor:pointer;
+  border-radius:4px 4px 2px 2px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,#000),var(--c) 40%,color-mix(in srgb,var(--c) 85%,#fff) 60%,color-mix(in srgb,var(--c) 65%,#000));
+  box-shadow:0 0 0 1px rgba(255,255,255,.12);
+}
+.candle.negra{box-shadow:0 0 0 1px rgba(255,255,255,.35),0 0 14px rgba(167,121,255,.25)}
+.candle::before{content:"";position:absolute;left:50%;top:-4px;width:2px;height:10px;background:#333;transform:translateX(-50%);border-radius:1px}
+.flame{
+  position:absolute;left:50%;bottom:calc(100% + 4px);width:18px;height:34px;margin-left:-9px;
+  background:radial-gradient(ellipse at 50% 70%,#fff 0%,var(--llama) 35%,#ff9a3c 70%,transparent 75%);
+  border-radius:50% 50% 50% 50%/65% 65% 35% 35%;transform-origin:50% 100%;transform:scale(0);opacity:0;
+  filter:blur(.4px);transition:transform .6s, opacity .6s;
+}
+.flame::after{content:"";position:absolute;left:-26px;top:-18px;width:70px;height:70px;border-radius:50%;background:radial-gradient(circle,rgba(255,200,120,.35),transparent 65%)}
+.candle.on .flame{transform:scale(1);opacity:1;animation:flick 1.3s ease-in-out infinite alternate}
+@keyframes flick{0%{transform:scale(1,1) rotate(-2deg)}50%{transform:scale(.94,1.06) rotate(1.5deg)}100%{transform:scale(1.04,.96) rotate(-1deg)}}
+@media (prefers-reduced-motion:reduce){.candle.on .flame{animation:none}.msg,h1{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<main>
+  <div class="top">
+    <h1>Mi niña hermosa</h1>
+    <p class="msg">Aunque estemos lejitos,yo esta noche te quiero saber que eres partes de mis deseos bonitos. Feliz día de las velitas, mi niña.</p>
+    <div class="hint">
+      <p>Toca las velitas para encenderlas :3</p>
+      <button class="go" id="go" type="button">Encender todas</button>
+    </div>
+  </div>
+  <div class="row" id="row"></div>
+</main>
+<script>
+(function(){
+  var colores=[["celeste","#8fd8ff",150],["morada","#a779ff",200],["blanca","#f7f4ff",120],["negra","#15121c",180],["celeste","#8fd8ff",210],["negra","#15121c",130],["blanca","#f7f4ff",190],["morada","#a779ff",140],["celeste","#8fd8ff",170]];
+  var nombres={celeste:"celeste",morada:"morada",blanca:"blanca",negra:"negra"};
+  var row=document.getElementById("row"),velas=[];
+  colores.forEach(function(d,i){
+    var b=document.createElement("button");
+    b.type="button";b.className="candle"+(d[0]==="negra"?" negra":"");
+    b.style.setProperty("--c",d[1]);b.style.setProperty("--h",Math.round(d[2]*0.7)+"px");
+    b.setAttribute("aria-label","Vela "+nombres[d[0]]+" "+(i+1));
+    b.innerHTML='<span class="flame"></span>';
+    b.addEventListener("click",function(){b.classList.toggle("on");check()});
+    row.appendChild(b);velas.push(b);
+  });
+  function check(){
+    var todas=velas.every(function(v){return v.classList.contains("on")});
+    document.body.classList.toggle("lit-all",todas);
+  }
+  document.getElementById("go").addEventListener("click",function(){
+    velas.forEach(function(v,i){setTimeout(function(){v.classList.add("on");check()},i*350)});
+  });
+
+  var cv=document.getElementById("c"),ctx=cv.getContext("2d"),W,H,P=[];
+  function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}
+  size();addEventListener("resize",size);
+  var cols=["143,216,255","167,121,255","247,244,255"];
+  for(var i=0;i<70;i++)P.push(nueva(true));
+  function nueva(ini){return{x:Math.random()*W,y:ini?Math.random()*H:H+10,r:Math.random()*1.8+.4,v:Math.random()*.35+.1,a:Math.random()*.6+.2,c:cols[Math.floor(Math.random()*3)],t:Math.random()*6}}
+  var calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    var k=document.body.classList.contains("lit-all")?1:.45;
+    P.forEach(function(p,i){
+      p.y-=p.v*(calm?0:1);p.t+=.02;p.x+=Math.sin(p.t)*.3*(calm?0:1);
+      if(p.y<-10)P[i]=nueva(false);
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);
+      ctx.fillStyle="rgba("+p.c+","+(p.a*k*(.6+.4*Math.sin(p.t*2)))+")";ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
